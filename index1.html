@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Daily Sales - Region 5 (Exc Tax)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #eef5f6; color: #1e293b; }
+    .card { background: #ffffff; border-radius: 16px; border: 1px solid #d9e6e8; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03); }
+    .pill-input { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 9999px; padding: 6px 14px; font-size: 12px; font-weight: 600; color: #0f172a; outline: none; }
+    .pill-input:focus { border-color: #0d9488; box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.12); }
+    .btn-icon { width: 28px; height: 28px; border-radius: 8px; border: 1px solid #e2e8f0; background: #f8fafc; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #475569; cursor: pointer; transition: all 0.15s; }
+    .btn-icon:hover { background: #e2e8f0; color: #0f172a; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    th.sticky-head { position: sticky; top: 0; background: #f8fafc; z-index: 10; }
+  </style>
+</head>
+<body class="p-4 md:p-6">
+
+  <div id="capture-area" class="max-w-[1520px] mx-auto space-y-4">
+    <!-- HEADER -->
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">DASHBOARD DAILY SALES</h1>
+          <span class="text-[11px] font-bold bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-full">EXC TAX (NETT)</span>
+        </div>
+        <p id="subtitle-info" class="text-xs font-medium text-slate-500 mt-0.5">
+          Upload file Excel master untuk menampilkan data...
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <label class="cursor-pointer inline-flex items-center gap-2 bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-sm transition">
+          <span>📂 Upload Excel (.xlsx)</span>
+          <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" class="hidden" />
+        </label>
+        <button onclick="openTargetModal()" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold px-3.5 py-2 rounded-full transition">
+          <span>🎯 Target</span>
+        </button>
+        <button onclick="captureElement('capture-area', 'Dashboard-Daily-Sales')" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-3.5 py-2 rounded-full transition">
+          <span>📷 Capture All</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 FILTER UTAMA -->
+    <div class="card p-4 space-y-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+
+        <!-- 1. FILTER TSH (SEARCHABLE) -->
+        <div class="relative" id="combo-tsh-wrap">
+          <label class="block text-[11px] font-bold text-teal-800 uppercase mb-1">1. Filter Nama TSH</label>
+          <div class="relative flex items-center">
+            <input type="text" id="input-tsh" placeholder="Cari / pilih TSH..." autocomplete="off"
+              class="pill-input w-full pr-14" onfocus="openDropdown('tsh')" oninput="filterDropdown('tsh')" />
+            <button type="button" onclick="clearCombo('tsh')" id="clear-tsh"
+              class="hidden absolute right-7 text-xs text-slate-400 hover:text-slate-700 font-bold px-1">✕</button>
+            <button type="button" onclick="toggleDropdown('tsh')"
+              class="absolute right-2.5 text-xs text-slate-500 hover:text-slate-800 px-1">▾</button>
+          </div>
+          <div id="list-tsh"
+            class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto z-30 text-xs"></div>
+        </div>
+
+        <!-- 2. FILTER TOKO (SEARCHABLE) -->
+        <div class="relative" id="combo-toko-wrap">
+          <label class="block text-[11px] font-bold text-teal-800 uppercase mb-1">2. Filter Nama Toko</label>
+          <div class="relative flex items-center">
+            <input type="text" id="input-toko" placeholder="Cari nama / kode toko..." autocomplete="off"
+              class="pill-input w-full pr-14" onfocus="openDropdown('toko')" oninput="filterDropdown('toko')" />
+            <button type="button" onclick="clearCombo('toko')" id="clear-toko"
+              class="hidden absolute right-7 text-xs text-slate-400 hover:text-slate-700 font-bold px-1">✕</button>
+            <button type="button" onclick="toggleDropdown('toko')"
+              class="absolute right-2.5 text-xs text-slate-500 hover:text-slate-800 px-1">▾</button>
+          </div>
+          <div id="list-toko"
+            class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto z-30 text-xs"></div>
+        </div>
+
+        <!-- 3. FILTER CHANNEL -->
+        <div>
+          <label class="block text-[11px] font-bold text-teal-800 uppercase mb-1">3. Filter Channel</label>
+          <select id="filter-channel" class="pill-input w-full text-teal-900 cursor-pointer">
+            <option value="ALL">Semua Channel</option>
+          </select>
+        </div>
+
+        <!-- 4. PILIHAN BULAN -->
+        <div>
+          <label class="block text-[11px] font-bold text-teal-800 uppercase mb-1">4. Pilihan Bulan</label>
+          <div class="flex items-center gap-1.5">
+            <select id="filter-bulan" class="pill-input flex-1 text-teal-900 cursor-pointer">
+              <option value="ALL">Semua Bulan</option>
+            </select>
+            <button onclick="resetAllFilters()" class="btn-icon shrink-0" title="Reset Filter">↺</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Baris Pilihan Rentang Tanggal Sales & Status -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-teal-800">Tanggal Sales:</span>
+          <span class="text-slate-500 font-medium">Dari</span>
+          <input type="date" id="filter-start" class="bg-slate-50 border border-slate-200 rounded-full px-3 py-1 font-semibold text-slate-800 outline-none focus:border-teal-600" />
+          <span class="text-slate-500 font-medium">Sampai</span>
+          <input type="date" id="filter-end" class="bg-slate-50 border border-slate-200 rounded-full px-3 py-1 font-semibold text-slate-800 outline-none focus:border-teal-600" />
+          <button type="button" onclick="resetDateRangeToAll()" class="text-[11px] font-semibold text-teal-700 hover:underline px-2">
+            Semua Tanggal
+          </button>
+        </div>
+        <span id="status-loading" class="font-semibold text-teal-700"></span>
+      </div>
+    </div>
+
+    <!-- MAIN GRID ATAS (3 KOLOM) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- KOLOM 1: RINGKASAN SALES (3 cols) -->
+      <div id="card-daily" class="card lg:col-span-3 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold tracking-wider text-teal-800 uppercase">RINGKASAN SALES</h2>
+            <button onclick="captureElement('card-daily', 'Ringkasan-Sales')" class="btn-icon" title="Capture Kartu">📷</button>
+          </div>
+          <p id="daily-period-label" class="text-[11px] font-medium text-teal-600 mt-1">Periode -</p>
+
+          <div class="flex items-center justify-between my-5 px-1">
+            <div class="text-center">
+              <div class="relative w-24 h-24 mx-auto">
+                <svg viewBox="0 0 36 36" class="w-24 h-24 -rotate-90">
+                  <circle cx="18" cy="18" r="14.5" fill="none" stroke="#e2e8f0" stroke-width="3.6"></circle>
+                  <circle id="ring-mtd" cx="18" cy="18" r="14.5" fill="none" stroke="#a17f2a" stroke-width="3.6" stroke-dasharray="0, 100" stroke-linecap="round"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="text-[9px] font-bold text-slate-400">MTD %</span>
+                  <span id="val-mtd-pct" class="text-sm font-extrabold text-slate-800 tabular">0%</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-center">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">EST</div>
+              <div id="val-est-pct" class="text-lg font-extrabold text-slate-800 tabular mt-0.5">0%</div>
+            </div>
+
+            <div class="text-center">
+              <div class="text-[10px] font-bold text-slate-400 uppercase">Sisa Hari</div>
+              <div id="val-sisa-hari" class="text-lg font-extrabold text-slate-800 tabular mt-0.5">0</div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-3 space-y-2 text-xs">
+            <div class="text-center text-[11px] font-semibold text-slate-500 pb-1">
+              Target <span id="val-target-total" class="font-bold text-slate-800 tabular">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="font-semibold text-slate-500">MTD (Exc Tax)</span>
+              <span id="val-mtd" class="font-bold text-slate-900 tabular">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="font-semibold text-slate-500">EST</span>
+              <span id="val-est" class="font-bold text-slate-900 tabular">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="font-semibold text-slate-500">Deviasi</span>
+              <span id="val-deviasi" class="font-bold text-rose-600 tabular">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="font-semibold text-slate-500">AVG/Hari</span>
+              <span id="val-avg" class="font-bold text-slate-900 tabular">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="font-semibold text-slate-500">ASP Device</span>
+              <span id="val-asp" class="font-bold text-slate-900 tabular">0</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="font-semibold text-slate-500">Qty Terjual</span>
+              <span id="val-qty-total" class="font-bold text-slate-900 tabular">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KOLOM 2: PENCAPAIAN BY KATEGORI (6 cols) -->
+      <div id="card-kategori" class="card lg:col-span-6 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-xs font-extrabold tracking-wider text-teal-800 uppercase">PENCAPAIAN BY KATEGORI</h2>
+            <div class="flex items-center gap-2">
+              <div class="inline-flex bg-slate-100 p-0.5 rounded-full border border-slate-200 text-[11px] font-bold">
+                <button id="btn-mode-val" onclick="setMetricMode('val')" class="px-3 py-1 rounded-full bg-teal-700 text-white transition">💰 Value</button>
+                <button id="btn-mode-qty" onclick="setMetricMode('qty')" class="px-3 py-1 rounded-full text-slate-600 transition">📦 Qty</button>
+              </div>
+              <button onclick="captureElement('card-kategori', 'Pencapaian-Kategori')" class="btn-icon" title="Capture Kartu">📷</button>
+            </div>
+          </div>
+
+          <div id="category-donuts" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mt-4"></div>
+
+          <div class="overflow-x-auto mt-4">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-teal-700 border-b border-slate-200 text-[11px]">
+                  <th class="text-left py-2 font-bold">Kategori</th>
+                  <th class="text-right py-2 font-bold">Target</th>
+                  <th class="text-right py-2 font-bold">MTD</th>
+                  <th class="text-right py-2 font-bold">EST</th>
+                  <th class="text-right py-2 font-bold">Sales Tgl Akhir</th>
+                  <th class="text-right py-2 font-bold">Ach %</th>
+                </tr>
+              </thead>
+              <tbody id="category-table-body" class="divide-y divide-slate-100 tabular"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-4 mt-4 grid grid-cols-3 gap-3 text-center" id="gauge-container"></div>
+      </div>
+
+      <!-- KOLOM 3: WEEKLY REVENUE (3 cols) -->
+      <div id="card-weekly" class="card lg:col-span-3 p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold tracking-wider text-teal-800 uppercase">WEEKLY REVENUE</h2>
+            <button onclick="captureElement('card-weekly', 'Weekly-Revenue')" class="btn-icon" title="Capture Kartu">📷</button>
+          </div>
+          <div id="weekly-list" class="mt-4 space-y-3.5"></div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3 mt-4 flex items-center justify-between text-xs">
+          <div>Total <strong id="weekly-total" class="text-slate-900 tabular">0</strong></div>
+          <div>Terbaik <strong id="weekly-best" class="text-teal-700 tabular">-</strong></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- BAGIAN BAWAH 1: PENCAPAIAN BY TOKO (KLIK TOKO -> MUNCUL SALES NAME DI TOKO TERSEBUT) -->
+    <div id="card-store" class="card p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold tracking-wide text-teal-800 uppercase">PENCAPAIAN BY TOKO (KLIK TOKO UNTUK LIHAT SALES)</h2>
+          <p class="text-[11px] text-slate-500">
+            Klik baris toko untuk membuka/menutup daftar <strong>Sales Name</strong> di toko tersebut &bull; AR Acc mengecualikan item &lt; Rp 10.000
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="toggleAllStores(true)"
+            class="px-3 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">
+            Buka Semua Sales
+          </button>
+          <button type="button" onclick="toggleAllStores(false)"
+            class="px-3 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-[11px] font-semibold text-slate-700">
+            Tutup Semua
+          </button>
+          <input type="text" id="search-store" oninput="renderStoreTable()" placeholder="Cari toko / sales..."
+            class="pill-input w-48" />
+          <button onclick="captureElement('card-store', 'Pencapaian-By-Toko')" class="btn-icon" title="Capture Tabel Toko">📷</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[460px] border border-slate-200 rounded-xl">
+        <table class="w-full text-[11px] whitespace-nowrap">
+          <thead>
+            <tr class="text-slate-700 border-b border-slate-200">
+              <th class="sticky-head text-left py-2.5 px-3 font-bold">Toko / Sales Name</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">All Qty</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">All Value</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-teal-800">Acc Qty</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-teal-800">Acc Value</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-amber-800">AR Acc</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-teal-800">Repair Qty</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-teal-800">Repair Value</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-amber-800">AR Repair</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">Indosat (Q / V)</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">XL (Q / V)</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">Telkomsel (Q / V)</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-indigo-800">Vidio Lite Qty</th>
+              <th class="sticky-head text-right py-2.5 px-3 font-bold text-amber-800">AR Vidio Lite</th>
+            </tr>
+          </thead>
+          <tbody id="store-table-body" class="divide-y divide-slate-100 tabular"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- BAGIAN BAWAH 2: PENCAPAIAN BY BRAND + KONTRIBUSI VAS 1 POS NUMBER -->
+    <div id="card-brand" class="card p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-extrabold tracking-wide text-teal-800 uppercase">PENCAPAIAN BY BRAND &amp; KONTRIBUSI VAS (1 POS NUMBER)</h2>
+          <p class="text-[11px] text-slate-500">
+            Menghitung Device per Brand serta kontribusi VAS (Accessories + Repair Contract + Operator) yang berada dalam <strong>POS Number</strong> yang sama dengan transaksi Device
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="text" id="search-brand" oninput="renderBrandTable()" placeholder="Cari brand..."
+            class="pill-input w-48" />
+          <button onclick="captureElement('card-brand', 'Pencapaian-By-Brand')" class="btn-icon" title="Capture Tabel Brand">📷</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[420px] border border-slate-200 rounded-xl">
+        <table class="w-full text-[11px] whitespace-nowrap">
+          <thead>
+            <tr class="text-slate-700 border-b border-slate-200">
+              <th class="sticky-head text-left py-2.5 px-3 font-bold">Brand</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">POS</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">Device Qty</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold">Device Value</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-teal-800">Acc (1-POS)</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-teal-800">Repair (1-POS)</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-teal-800">Operator (1-POS)</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-slate-900">Total VAS (1-POS)</th>
+              <th class="sticky-head text-right py-2.5 px-2.5 font-bold text-slate-900">Dev + VAS</th>
+              <th class="sticky-head text-right py-2.5 px-3 font-bold text-amber-800">% Kontribusi VAS</th>
+            </tr>
+          </thead>
+          <tbody id="brand-table-body" class="divide-y divide-slate-100 tabular"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL TARGET -->
+  <div id="target-modal" class="fixed inset-0 bg-slate-900/40 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Target Bulanan (Exc Tax)</h3>
+        <button onclick="closeTargetModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">
+        Isi target bulanan (Rp) per kategori untuk filter yang sedang aktif (0 untuk estimasi otomatis).
+      </p>
+      <div id="target-inputs" class="space-y-2 max-h-72 overflow-y-auto text-xs"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="resetCustomTargets()" class="px-3 py-1.5 rounded-full border border-slate-300 text-xs font-semibold text-slate-600">Reset Auto</button>
+        <button onclick="saveCustomTargets()" class="px-4 py-1.5 rounded-full bg-teal-700 text-white text-xs font-semibold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const CATEGORIES = [
+    { key: 'Handphone', icon: '📱' },
+    { key: 'Accessories', icon: '🎧' },
+    { key: 'Repair Contract', icon: '🛡️' },
+    { key: 'Operator', icon: '📡' },
+    { key: 'CE', icon: '📺' },
+    { key: 'Laptop', icon: '💻' }
+  ];
+
+  let rawData = [];
+  let selectedTsh = 'ALL';
+  let selectedToko = 'ALL';
+  let allTshOptions = [];
+  let allTokoOptions = [];
+  let metricMode = 'val';
+  let customTargets = JSON.parse(localStorage.getItem('era_simpel_targets') || '{}');
+  let latestStoreRows = [];
+  let expandedStores = new Set();
+  let latestBrandRows = [];
+
+  function mapCategory(rawCat, itemGroupDesc = '') {
+    const c = String(rawCat || '').toLowerCase().trim();
+    const ig = String(itemGroupDesc || '').toLowerCase().trim();
+    if (c === 'device' || c.includes('handphone') || c.includes('phone') || ig.includes('smartphone') || ig.includes('tablet')) return 'Handphone';
+    if (c.includes('acc') || ig.includes('acc') || ig.includes('chrgr') || ig.includes('cable') || ig.includes('pwrbnk') || ig.includes('skin')) return 'Accessories';
+    if (c.includes('repair') || c.includes('tecprotec') || ig.includes('repcont')) return 'Repair Contract';
+    if (c.includes('op') || ig.includes('sp-') || ig.includes('isat') || ig.includes('tsel') || ig.includes('xl')) return 'Operator';
+    if (c === 'ce' || c.includes('consumer')) return 'CE';
+    if (c.includes('lap') || ig.includes('laptop') || ig.includes('macbook')) return 'Laptop';
+    return rawCat || 'Lainnya';
+  }
+
+  function detectOperatorGroup(brandName, itemGroupDesc, articleDesc) {
+    const b = String(brandName || '').toLowerCase();
+    const ig = String(itemGroupDesc || '').toLowerCase();
+    const ad = String(articleDesc || '').toLowerCase();
+    if (b.includes('indosat') || ig.includes('isat') || ad.includes('indosat') || ad.includes('im3')) return 'ISAT';
+    if (b.includes('xl') || ig.includes('-xl') || ad.includes('xl ')) return 'XL';
+    if (b.includes('telkomsel') || ig.includes('tsel') || ad.includes('telkomsel') || ad.includes('simpati') || ad.includes('halo')) return 'TSEL';
+    return 'OTHER';
+  }
+
+  function isVidioLite(articleDesc, itemGroupDesc, brandName) {
+    const combined = `${articleDesc || ''} ${itemGroupDesc || ''} ${brandName || ''}`.toLowerCase();
+    return combined.includes('vidio lite') || combined.includes('video lite');
+  }
+
+  function parseExcelDate(val) {
+    if (!val) return '';
+    if (val instanceof Date && !isNaN(val)) {
+      const y = val.getFullYear();
+      const m = String(val.getMonth() + 1).padStart(2, '0');
+      const d = String(val.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    if (typeof val === 'number') {
+      const parsed = XLSX.SSF.parse_date_code(val);
+      if (parsed && parsed.y) {
+        return `${parsed.y}-${String(parsed.m).padStart(2, '0')}-${String(parsed.d).padStart(2, '0')}`;
+      }
+    }
+    const s = String(val).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const parts = s.split(/[\/\-]/);
+    if (parts.length === 3) {
+      if (parts[0].length === 4) return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+      return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    }
+    return '';
+  }
+
+  document.getElementById('excel-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    document.getElementById('status-loading').textContent = 'Membaca file Excel...';
+    const reader = new FileReader();
+
+    reader.onload = function(evt) {
+      setTimeout(() => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          const merged = [];
+
+          workbook.SheetNames.forEach(sheetName => {
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
+            rows.forEach(r => {
+              const tgl = parseExcelDate(r.order_date || r.billing_date || r.Tanggal || r.Date);
+              if (!tgl) return;
+
+              const tokoName = String(r.site_desc || r.Nama_Toko || r.Toko || 'UNKNOWN').trim();
+              const tokoCode = String(r.site_code || r.Kode_Toko || '').trim();
+              const tokoLabel = tokoCode ? `${tokoCode} - ${tokoName}` : tokoName;
+              const tsh = String(r.TSH || 'NON-TSH').trim();
+              const ketPo = String(r.Ket_PO || r['Ket PO'] || '').trim();
+              const channel = ketPo ? `${ketPo} (${sheetName})` : sheetName;
+              const kat = mapCategory(r.Category || r.Kategori, r.item_group_desc);
+              const qty = Number(r.quantity || r.Qty || 0) || 0;
+              const valExcTax = Number(r.total_nett_amount_exc_tax ?? r.total_nett_amount_no_tax ?? r.Value ?? 0) || 0;
+              const salesName = String(r.sales_name || r.Sales_Name || 'NON-SALES').trim() || 'NON-SALES';
+              const brandName = String(r.brand_name || r.Brand || 'NON-BRAND').trim() || 'NON-BRAND';
+              const posNumber = String(r.pos_number || r.POS || '').trim();
+              const itemGroupDesc = String(r.item_group_desc || '');
+              const articleDesc = String(r.article_description || '');
+
+              merged.push({
+                Tanggal: tgl,
+                Bulan: tgl.slice(0, 7),
+                TSH: tsh,
+                Toko: tokoLabel,
+                Channel: channel,
+                Kategori: kat,
+                Qty: qty,
+                Exc_Tax: valExcTax,
+                Sales_Name: salesName,
+                Brand: brandName,
+                POS: posNumber,
+                Op_Group: detectOperatorGroup(brandName, itemGroupDesc, articleDesc),
+                Is_Vidio_Lite: isVidioLite(articleDesc, itemGroupDesc, brandName)
+              });
+            });
+          });
+
+          rawData = merged;
+          expandedStores.clear();
+          initFilters();
+          renderDashboard();
+          document.getElementById('status-loading').textContent = `✓ ${rawData.length.toLocaleString('id-ID')} baris dimuat (${file.name})`;
+        } catch (err) {
+          console.error(err);
+          document.getElementById('status-loading').textContent = 'Gagal membaca file Excel.';
+          alert('Gagal membaca file Excel.');
+        }
+      }, 40);
+    };
+
+    reader.readAsArrayBuffer(file);
+  });
+
+  function setDateBoundsForMonth(ym) {
+    const dates = rawData
+      .filter(r => (!ym || ym === 'ALL' ? true : r.Bulan === ym))
+      .map(r => r.Tanggal)
+      .filter(Boolean)
+      .sort();
+    if (dates.length > 0) {
+      document.getElementById('filter-start').value = dates[0];
+      document.getElementById('filter-end').value = dates[dates.length - 1];
+    }
+  }
+
+  function resetDateRangeToAll() {
+    const bl = document.getElementById('filter-bulan').value;
+    setDateBoundsForMonth(bl);
+    renderDashboard();
+  }
+
+  function initFilters() {
+    selectedTsh = 'ALL';
+    selectedToko = 'ALL';
+
+    allTshOptions = [...new Set(rawData.map(r => r.TSH))].filter(Boolean).sort();
+    allTokoOptions = [...new Set(rawData.map(r => r.Toko))].filter(Boolean).sort();
+    const channels = [...new Set(rawData.map(r => r.Channel))].filter(Boolean).sort();
+    const bulans = [...new Set(rawData.map(r => r.Bulan))].filter(Boolean).sort().reverse();
+
+    document.getElementById('input-tsh').value = '';
+    document.getElementById('input-toko').value = '';
+    document.getElementById('clear-tsh').classList.add('hidden');
+    document.getElementById('clear-toko').classList.add('hidden');
+
+    const chEl = document.getElementById('filter-channel');
+    chEl.innerHTML = '<option value="ALL">Semua Channel</option>';
+    channels.forEach(c => {
+      chEl.innerHTML += `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
+    });
+
+    const blEl = document.getElementById('filter-bulan');
+    blEl.innerHTML = '<option value="ALL">Semua Bulan</option>';
+    bulans.forEach(b => {
+      blEl.innerHTML += `<option value="${b}">${formatMonthLabel(b)}</option>`;
+    });
+    if (bulans.length > 0) {
+      blEl.value = bulans[0];
+      setDateBoundsForMonth(bulans[0]);
+    } else {
+      setDateBoundsForMonth('ALL');
+    }
+  }
+
+  function openDropdown(type) {
+    closeAllDropdowns(type);
+    filterDropdown(type);
+    document.getElementById(`list-${type}`).classList.remove('hidden');
+  }
+
+  function toggleDropdown(type) {
+    const listEl = document.getElementById(`list-${type}`);
+    listEl.classList.toggle('hidden');
+    if (!listEl.classList.contains('hidden')) filterDropdown(type);
+  }
+
+  function closeAllDropdowns(exceptType = null) {
+    ['tsh', 'toko'].forEach(t => {
+      if (t !== exceptType) document.getElementById(`list-${t}`).classList.add('hidden');
+    });
+  }
+
+  function filterDropdown(type) {
+    const query = document.getElementById(`input-${type}`).value.toLowerCase().trim();
+    const source = type === 'tsh' ? allTshOptions : allTokoOptions;
+    const listEl = document.getElementById(`list-${type}`);
+
+    if (!query) {
+      if (type === 'tsh') selectedTsh = 'ALL';
+      if (type === 'toko') selectedToko = 'ALL';
+    }
+    document.getElementById(`clear-${type}`).classList.toggle('hidden', !query && (type === 'tsh' ? selectedTsh === 'ALL' : selectedToko === 'ALL'));
+
+    const matches = source.filter(item => item.toLowerCase().includes(query));
+    const allText = type === 'tsh' ? 'Semua TSH' : 'Semua Toko';
+
+    let html = `<div onclick="selectOption('${type}', 'ALL', '')" class="px-3.5 py-2 font-bold text-teal-800 hover:bg-teal-50 cursor-pointer border-b border-slate-100">${allText}</div>`;
+    if (matches.length === 0) {
+      html += `<div class="px-3.5 py-2.5 text-slate-400 italic">Tidak ditemukan "${escapeHtml(query)}"</div>`;
+    } else {
+      matches.forEach(item => {
+        html += `<div onclick="selectOption('${type}', '${escapeJs(item)}', '${escapeJs(item)}')" class="px-3.5 py-2 hover:bg-slate-100 cursor-pointer text-slate-800">${escapeHtml(item)}</div>`;
+      });
+    }
+    listEl.innerHTML = html;
+    renderDashboard();
+  }
+
+  function selectOption(type, value, displayText) {
+    if (type === 'tsh') {
+      selectedTsh = value;
+      document.getElementById('input-tsh').value = displayText;
+      document.getElementById('clear-tsh').classList.toggle('hidden', value === 'ALL');
+    } else {
+      selectedToko = value;
+      document.getElementById('input-toko').value = displayText;
+      document.getElementById('clear-toko').classList.toggle('hidden', value === 'ALL');
+    }
+    document.getElementById(`list-${type}`).classList.add('hidden');
+    renderDashboard();
+  }
+
+  function clearCombo(type) {
+    if (type === 'tsh') {
+      selectedTsh = 'ALL';
+      document.getElementById('input-tsh').value = '';
+      document.getElementById('clear-tsh').classList.add('hidden');
+    } else {
+      selectedToko = 'ALL';
+      document.getElementById('input-toko').value = '';
+      document.getElementById('clear-toko').classList.add('hidden');
+    }
+    renderDashboard();
+  }
+
+  document.addEventListener('click', function(e) {
+    if (!e.target.closest('#combo-tsh-wrap') && !e.target.closest('#combo-toko-wrap')) {
+      closeAllDropdowns();
+    }
+  });
+
+  document.getElementById('filter-channel').addEventListener('change', renderDashboard);
+
+  document.getElementById('filter-bulan').addEventListener('change', function(e) {
+    setDateBoundsForMonth(e.target.value);
+    renderDashboard();
+  });
+
+  ['filter-start', 'filter-end'].forEach(id => {
+    document.getElementById(id).addEventListener('change', renderDashboard);
+  });
+
+  function resetAllFilters() {
+    if (!rawData.length) return;
+    selectedTsh = 'ALL';
+    selectedToko = 'ALL';
+    document.getElementById('input-tsh').value = '';
+    document.getElementById('input-toko').value = '';
+    document.getElementById('clear-tsh').classList.add('hidden');
+    document.getElementById('clear-toko').classList.add('hidden');
+    document.getElementById('filter-channel').value = 'ALL';
+    const blEl = document.getElementById('filter-bulan');
+    if (blEl.options.length > 1) {
+      blEl.selectedIndex = 1;
+      setDateBoundsForMonth(blEl.value);
+    } else {
+      setDateBoundsForMonth('ALL');
+    }
+    renderDashboard();
+  }
+
+  function setMetricMode(mode) {
+    metricMode = mode;
+    document.getElementById('btn-mode-val').className = mode === 'val'
+      ? 'px-3 py-1 rounded-full bg-teal-700 text-white transition'
+      : 'px-3 py-1 rounded-full text-slate-600 transition';
+    document.getElementById('btn-mode-qty').className = mode === 'qty'
+      ? 'px-3 py-1 rounded-full bg-teal-700 text-white transition'
+      : 'px-3 py-1 rounded-full text-slate-600 transition';
+    renderDashboard();
+  }
+
+  function getScopeKey() {
+    const b = document.getElementById('filter-bulan').value || 'ALL';
+    return `${b}__${selectedToko}__${selectedTsh}`;
+  }
+
+  function openTargetModal() {
+    const saved = customTargets[getScopeKey()] || {};
+    document.getElementById('target-inputs').innerHTML = CATEGORIES.map(c => `
+      <div class="flex items-center justify-between gap-2">
+        <label class="font-semibold text-slate-700 w-36">${c.icon} ${c.key}</label>
+        <input type="number" id="tgt-input-${c.key}" value="${saved[c.key] || 0}" min="0" step="1000000"
+          class="flex-1 border border-slate-300 rounded-lg px-2.5 py-1.5 text-right font-semibold tabular" />
+      </div>
+    `).join('');
+    const modal = document.getElementById('target-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeTargetModal() {
+    const modal = document.getElementById('target-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  function saveCustomTargets() {
+    const obj = {};
+    CATEGORIES.forEach(c => {
+      obj[c.key] = Number(document.getElementById(`tgt-input-${c.key}`).value || 0);
+    });
+    customTargets[getScopeKey()] = obj;
+    localStorage.setItem('era_simpel_targets', JSON.stringify(customTargets));
+    closeTargetModal();
+    renderDashboard();
+  }
+
+  function resetCustomTargets() {
+    delete customTargets[getScopeKey()];
+    localStorage.setItem('era_simpel_targets', JSON.stringify(customTargets));
+    closeTargetModal();
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const fChannel = document.getElementById('filter-channel').value || 'ALL';
+    const fBulan = document.getElementById('filter-bulan').value || 'ALL';
+    const fStart = document.getElementById('filter-start').value;
+    const fEnd = document.getElementById('filter-end').value;
+    const tshTextQuery = document.getElementById('input-tsh').value.toLowerCase().trim();
+    const tokoTextQuery = document.getElementById('input-toko').value.toLowerCase().trim();
+
+    const filtered = rawData.filter(r => {
+      if (selectedTsh !== 'ALL' && r.TSH !== selectedTsh) return false;
+      if (selectedTsh === 'ALL' && tshTextQuery && !r.TSH.toLowerCase().includes(tshTextQuery)) return false;
+
+      if (selectedToko !== 'ALL' && r.Toko !== selectedToko) return false;
+      if (selectedToko === 'ALL' && tokoTextQuery && !r.Toko.toLowerCase().includes(tokoTextQuery)) return false;
+
+      if (fChannel !== 'ALL' && r.Channel !== fChannel) return false;
+      if (fBulan !== 'ALL' && r.Bulan !== fBulan) return false;
+      if (fStart && r.Tanggal < fStart) return false;
+      if (fEnd && r.Tanggal > fEnd) return false;
+      return true;
+    });
+
+    const tshLabel = selectedTsh !== 'ALL' ? selectedTsh : (tshTextQuery || 'Semua TSH');
+    const tokoLabel = selectedToko !== 'ALL' ? selectedToko : (tokoTextQuery || 'Semua Toko');
+    const bulanLabel = fBulan === 'ALL' ? 'Semua Bulan' : formatMonthLabel(fBulan);
+    const rangeLabel = (fStart || fEnd) ? `${formatShortDate(fStart)} - ${formatShortDate(fEnd)}` : bulanLabel;
+
+    document.getElementById('subtitle-info').textContent =
+      `${filtered.length.toLocaleString('id-ID')} baris • ${rangeLabel} • TSH: ${tshLabel} • Toko: ${tokoLabel}`;
+    document.getElementById('daily-period-label').textContent = `Per ${rangeLabel}`;
+
+    const uniqueDates = [...new Set(filtered.map(r => r.Tanggal))].sort();
+    const activeDays = Math.max(1, uniqueDates.length);
+    const refDate = fEnd || uniqueDates[uniqueDates.length - 1] || (fBulan !== 'ALL' ? `${fBulan}-01` : '2026-12-01');
+    const [yr, mo, dy] = refDate.split('-').map(Number);
+    const daysInMonth = (yr && mo) ? new Date(yr, mo, 0).getDate() : 31;
+    const lastDayNum = dy || activeDays;
+    const sisaHari = Math.max(0, daysInMonth - lastDayNum);
+    const estFactor = daysInMonth / Math.max(1, lastDayNum);
+
+    const totalMtdVal = filtered.reduce((s, r) => s + r.Exc_Tax, 0);
+    const totalMtdQty = filtered.reduce((s, r) => s + r.Qty, 0);
+    const totalEstVal = Math.round(totalMtdVal * estFactor);
+    const avgPerDay = Math.round(totalMtdVal / activeDays);
+
+    const hpRows = filtered.filter(r => r.Kategori === 'Handphone');
+    const hpVal = hpRows.reduce((s, r) => s + r.Exc_Tax, 0);
+    const hpQty = hpRows.reduce((s, r) => s + r.Qty, 0);
+    const aspDevice = hpQty > 0 ? Math.round(hpVal / hpQty) : 0;
+
+    const savedTargets = customTargets[getScopeKey()] || {};
+    const latestDate = uniqueDates[uniqueDates.length - 1] || '';
+
+    const catStats = {};
+    let totalTargetVal = 0;
+
+    CATEGORIES.forEach(cat => {
+      const rows = filtered.filter(r => r.Kategori === cat.key);
+      const mtdVal = rows.reduce((s, r) => s + r.Exc_Tax, 0);
+      const mtdQty = rows.reduce((s, r) => s + r.Qty, 0);
+      const estVal = Math.round(mtdVal * estFactor);
+      const estQty = Math.round(mtdQty * estFactor);
+
+      const customValTarget = Number(savedTargets[cat.key] || 0);
+      const tgtVal = customValTarget > 0 ? customValTarget : Math.round(estVal * 1.15);
+      const tgtQty = customValTarget > 0
+        ? (mtdVal > 0 ? Math.round(customValTarget * (mtdQty / mtdVal)) : 0)
+        : Math.round(estQty * 1.15);
+
+      totalTargetVal += tgtVal;
+
+      const mtd = metricMode === 'val' ? mtdVal : mtdQty;
+      const tgt = metricMode === 'val' ? tgtVal : tgtQty;
+      const est = metricMode === 'val' ? estVal : estQty;
+      const daily = rows.filter(r => r.Tanggal === latestDate)
+                        .reduce((s, r) => s + (metricMode === 'val' ? r.Exc_Tax : r.Qty), 0);
+      const pct = tgt > 0 ? (mtd / tgt) * 100 : 0;
+
+      catStats[cat.key] = { mtdVal, tgtVal, mtdQty, tgtQty, mtd, tgt, est, daily, pct };
+    });
+
+    const deviasi = totalEstVal - totalTargetVal;
+    const mtdPct = totalTargetVal > 0 ? (totalMtdVal / totalTargetVal) * 100 : 0;
+    const estPct = totalTargetVal > 0 ? (totalEstVal / totalTargetVal) * 100 : 0;
+
+    document.getElementById('val-mtd-pct').textContent = formatPct(mtdPct);
+    document.getElementById('val-est-pct').textContent = formatPct(estPct);
+    document.getElementById('val-sisa-hari').textContent = sisaHari;
+    document.getElementById('ring-mtd').setAttribute('stroke-dasharray', `${Math.min(100, mtdPct)}, 100`);
+
+    document.getElementById('val-target-total').textContent = formatNumber(totalTargetVal);
+    document.getElementById('val-mtd').textContent = formatNumber(totalMtdVal);
+    document.getElementById('val-est').textContent = formatNumber(totalEstVal);
+    const devEl = document.getElementById('val-deviasi');
+    devEl.textContent = (deviasi > 0 ? '+' : '') + formatNumber(deviasi);
+    devEl.className = `font-bold tabular ${deviasi >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+    document.getElementById('val-avg').textContent = formatNumber(avgPerDay);
+    document.getElementById('val-asp').textContent = formatNumber(aspDevice);
+    document.getElementById('val-qty-total').textContent = formatNumber(totalMtdQty);
+
+    const donutContainer = document.getElementById('category-donuts');
+    const tableBody = document.getElementById('category-table-body');
+    donutContainer.innerHTML = '';
+    tableBody.innerHTML = '';
+
+    CATEGORIES.forEach(cat => {
+      const st = catStats[cat.key];
+      const strokeColor = st.pct >= 100 ? '#0d9488' : st.pct >= 75 ? '#d97706' : '#e11d48';
+
+      donutContainer.innerHTML += `
+        <div class="bg-slate-50 border border-slate-100 rounded-xl p-2 text-center">
+          <div class="text-xs">${cat.icon}</div>
+          <div class="text-[10px] font-semibold text-slate-600 truncate mt-0.5">${cat.key}</div>
+          <div class="relative w-12 h-12 mx-auto my-1.5">
+            <svg viewBox="0 0 36 36" class="w-12 h-12 -rotate-90">
+              <circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="4"></circle>
+              <circle cx="18" cy="18" r="14" fill="none" stroke="${strokeColor}" stroke-width="4"
+                stroke-dasharray="${Math.min(100, st.pct)}, 100" stroke-linecap="round"></circle>
+            </svg>
+          </div>
+          <div class="text-[11px] font-extrabold tabular" style="color:${strokeColor}">${formatPct(st.pct)}</div>
+        </div>
+      `;
+
+      tableBody.innerHTML += `
+        <tr>
+          <td class="py-2 font-bold text-slate-800">${cat.key}</td>
+          <td class="py-2 text-right font-semibold text-teal-700">${formatNumber(st.tgt)}</td>
+          <td class="py-2 text-right font-bold text-slate-900">${formatNumber(st.mtd)}</td>
+          <td class="py-2 text-right font-bold text-slate-900">${formatNumber(st.est)}</td>
+          <td class="py-2 text-right font-medium text-slate-700">${formatNumber(st.daily)}</td>
+          <td class="py-2 text-right font-extrabold" style="color:${strokeColor}">${formatPct(st.pct)}</td>
+        </tr>
+      `;
+    });
+
+    const devMtd = metricMode === 'val' ? (catStats['Handphone']?.mtdVal || 0) : (catStats['Handphone']?.mtdQty || 0);
+    const devTgt = metricMode === 'val' ? (catStats['Handphone']?.tgtVal || 0) : (catStats['Handphone']?.tgtQty || 0);
+    const accMtd = ['Accessories', 'CE', 'Laptop'].reduce((s, k) => s + (metricMode === 'val' ? (catStats[k]?.mtdVal || 0) : (catStats[k]?.mtdQty || 0)), 0);
+    const accTgt = ['Accessories', 'CE', 'Laptop'].reduce((s, k) => s + (metricMode === 'val' ? (catStats[k]?.tgtVal || 0) : (catStats[k]?.tgtQty || 0)), 0);
+    const vasMtd = ['Repair Contract', 'Operator'].reduce((s, k) => s + (metricMode === 'val' ? (catStats[k]?.mtdVal || 0) : (catStats[k]?.mtdQty || 0)), 0);
+    const vasTgt = ['Repair Contract', 'Operator'].reduce((s, k) => s + (metricMode === 'val' ? (catStats[k]?.tgtVal || 0) : (catStats[k]?.tgtQty || 0)), 0);
+
+    document.getElementById('gauge-container').innerHTML = [
+      { label: 'DEVICE', mtd: devMtd, tgt: devTgt },
+      { label: 'ACC', mtd: accMtd, tgt: accTgt },
+      { label: 'VAS', mtd: vasMtd, tgt: vasTgt }
+    ].map(g => {
+      const pct = g.tgt > 0 ? (g.mtd / g.tgt) * 100 : 0;
+      const clamped = Math.min(100, Math.max(0, pct));
+      const angle = -90 + (clamped * 1.8);
+      const color = pct >= 100 ? '#0d9488' : pct >= 75 ? '#d97706' : '#e11d48';
+      return `
+        <div>
+          <svg viewBox="0 0 100 58" class="w-28 mx-auto overflow-visible">
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round" />
+            <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" stroke="${color}" stroke-width="10"
+              stroke-dasharray="${(clamped / 100) * 126}, 126" stroke-linecap="round" />
+            <g transform="translate(50,50) rotate(${angle})">
+              <line x1="0" y1="0" x2="0" y2="-32" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="0" cy="0" r="3.5" fill="#1e293b" />
+            </g>
+          </svg>
+          <div class="text-[11px] font-extrabold text-teal-800 mt-1">${g.label}</div>
+          <div class="text-xs font-extrabold text-slate-900 tabular">${formatPct(pct)}</div>
+          <div class="text-[10px] text-slate-500 tabular">Tgt ${formatNumber(g.tgt)}</div>
+        </div>
+      `;
+    }).join('');
+
+    const weekMap = {};
+    filtered.forEach(r => {
+      const wk = getISOWeek(r.Tanggal);
+      weekMap[wk] = (weekMap[wk] || 0) + r.Exc_Tax;
+    });
+
+    const weeks = Object.keys(weekMap).sort((a, b) => Number(a) - Number(b));
+    const maxWeekVal = Math.max(1, ...Object.values(weekMap));
+    const weeklyList = document.getElementById('weekly-list');
+    weeklyList.innerHTML = '';
+
+    let bestWeek = { wk: '-', val: 0 };
+    weeks.forEach(wk => {
+      const val = weekMap[wk];
+      if (val > bestWeek.val) bestWeek = { wk, val };
+      const barPct = (val / maxWeekVal) * 100;
+      weeklyList.innerHTML += `
+        <div class="flex items-center gap-2.5 text-xs">
+          <span class="w-14 font-semibold text-slate-500">Week ${wk}</span>
+          <div class="flex-1 h-5 bg-slate-100 rounded-md overflow-hidden">
+            <div class="h-full bg-slate-400 rounded-md transition-all" style="width:${barPct}%"></div>
+          </div>
+          <span class="w-16 text-right font-bold text-slate-800 tabular">${formatCompact(val)}</span>
+        </div>
+      `;
+    });
+
+    document.getElementById('weekly-total').textContent = formatCompact(totalMtdVal);
+    document.getElementById('weekly-best').textContent = bestWeek.wk !== '-'
+      ? `Week ${bestWeek.wk} • ${formatCompact(bestWeek.val)}`
+      : '-';
+
+    computeAndRenderStores(filtered);
+    computeAndRenderBrands(filtered);
+  }
+
+  function createEmptyMetricBucket() {
+    return {
+      allQty: 0, allVal: 0,
+      devQty: 0,
+      accQty: 0, accVal: 0, accArQty: 0,
+      repQty: 0, repVal: 0,
+      isatQty: 0, isatVal: 0,
+      xlQty: 0, xlVal: 0,
+      tselQty: 0, tselVal: 0,
+      vidQty: 0, vidVal: 0
+    };
+  }
+
+  function accumulateRow(bucket, r) {
+    bucket.allQty += r.Qty;
+    bucket.allVal += r.Exc_Tax;
+
+    if (r.Kategori === 'Handphone') {
+      bucket.devQty += r.Qty;
+    } else if (r.Kategori === 'Accessories') {
+      bucket.accQty += r.Qty;
+      bucket.accVal += r.Exc_Tax;
+      if (r.Exc_Tax >= 10000) {
+        bucket.accArQty += r.Qty;
+      }
+    } else if (r.Kategori === 'Repair Contract') {
+      bucket.repQty += r.Qty;
+      bucket.repVal += r.Exc_Tax;
+    } else if (r.Kategori === 'Operator') {
+      if (r.Op_Group === 'ISAT') { bucket.isatQty += r.Qty; bucket.isatVal += r.Exc_Tax; }
+      else if (r.Op_Group === 'XL') { bucket.xlQty += r.Qty; bucket.xlVal += r.Exc_Tax; }
+      else if (r.Op_Group === 'TSEL') { bucket.tselQty += r.Qty; bucket.tselVal += r.Exc_Tax; }
+    }
+
+    if (r.Is_Vidio_Lite) {
+      bucket.vidQty += r.Qty;
+      bucket.vidVal += r.Exc_Tax;
+    }
+  }
+
+  function finalizeMetrics(bucket) {
+    return {
+      ...bucket,
+      arAcc: bucket.devQty > 0 ? (bucket.accArQty / bucket.devQty) * 100 : 0,
+      arRep: bucket.devQty > 0 ? (bucket.repQty / bucket.devQty) * 100 : 0,
+      arVid: bucket.devQty > 0 ? (bucket.vidQty / bucket.devQty) * 100 : 0
+    };
+  }
+
+  function computeAndRenderStores(rows) {
+    const storeMap = {};
+    rows.forEach(r => {
+      const storeName = r.Toko || 'UNKNOWN';
+      const salesName = r.Sales_Name || 'NON-SALES';
+
+      if (!storeMap[storeName]) {
+        storeMap[storeName] = {
+          toko: storeName,
+          total: createEmptyMetricBucket(),
+          salesMap: {}
+        };
+      }
+      accumulateRow(storeMap[storeName].total, r);
+
+      if (!storeMap[storeName].salesMap[salesName]) {
+        storeMap[storeName].salesMap[salesName] = createEmptyMetricBucket();
+      }
+      accumulateRow(storeMap[storeName].salesMap[salesName], r);
+    });
+
+    latestStoreRows = Object.values(storeMap)
+      .map(st => {
+        const salesList = Object.entries(st.salesMap)
+          .map(([sName, b]) => ({ salesName: sName, ...finalizeMetrics(b) }))
+          .sort((a, b) => b.allVal - a.allVal);
+        return {
+          toko: st.toko,
+          ...finalizeMetrics(st.total),
+          salesCount: salesList.length,
+          salesList
+        };
+      })
+      .sort((a, b) => b.allVal - a.allVal);
+
+    // Jika hanya 1 toko yang aktif dari filter atas, otomatis buka sales-nya
+    if (latestStoreRows.length === 1) {
+      expandedStores.add(latestStoreRows[0].toko);
+    }
+
+    renderStoreTable();
+  }
+
+  function toggleStoreRow(storeEncoded) {
+    const storeName = decodeURIComponent(storeEncoded);
+    if (expandedStores.has(storeName)) {
+      expandedStores.delete(storeName);
+    } else {
+      expandedStores.add(storeName);
+    }
+    renderStoreTable();
+  }
+
+  function toggleAllStores(open) {
+    if (open) {
+      latestStoreRows.forEach(s => expandedStores.add(s.toko));
+    } else {
+      expandedStores.clear();
+    }
+    renderStoreTable();
+  }
+
+  function renderMetricCells(r, isChild = false) {
+    return `
+      <td class="py-2 px-2.5 text-right font-semibold">${formatNumber(r.allQty)}</td>
+      <td class="py-2 px-2.5 text-right font-bold ${isChild ? 'text-slate-800' : 'text-slate-900'}">${formatNumber(r.allVal)}</td>
+      <td class="py-2 px-2.5 text-right">${formatNumber(r.accQty)}</td>
+      <td class="py-2 px-2.5 text-right font-semibold text-teal-800">${formatNumber(r.accVal)}</td>
+      <td class="py-2 px-2.5 text-right font-extrabold text-amber-800">${formatPct(r.arAcc)}</td>
+      <td class="py-2 px-2.5 text-right">${formatNumber(r.repQty)}</td>
+      <td class="py-2 px-2.5 text-right font-semibold text-teal-800">${formatNumber(r.repVal)}</td>
+      <td class="py-2 px-2.5 text-right font-extrabold text-amber-800">${formatPct(r.arRep)}</td>
+      <td class="py-2 px-2.5 text-right">${formatNumber(r.isatQty)} / <span class="font-semibold">${formatCompact(r.isatVal)}</span></td>
+      <td class="py-2 px-2.5 text-right">${formatNumber(r.xlQty)} / <span class="font-semibold">${formatCompact(r.xlVal)}</span></td>
+      <td class="py-2 px-2.5 text-right">${formatNumber(r.tselQty)} / <span class="font-semibold">${formatCompact(r.tselVal)}</span></td>
+      <td class="py-2 px-2.5 text-right font-bold text-indigo-800">${formatNumber(r.vidQty)}</td>
+      <td class="py-2 px-3 text-right font-extrabold text-amber-800">${formatPct(r.arVid)}</td>
+    `;
+  }
+
+  function renderStoreTable() {
+    const q = (document.getElementById('search-store')?.value || '').toLowerCase().trim();
+    const body = document.getElementById('store-table-body');
+
+    const list = latestStoreRows
+      .map(st => {
+        const storeMatch = !q || st.toko.toLowerCase().includes(q);
+        const matchingSales = q ? st.salesList.filter(sl => sl.salesName.toLowerCase().includes(q)) : st.salesList;
+        if (!storeMatch && matchingSales.length === 0) return null;
+        return {
+          ...st,
+          displaySales: q && !storeMatch ? matchingSales : st.salesList,
+          forceOpen: Boolean(q && matchingSales.length > 0 && !storeMatch)
+        };
+      })
+      .filter(Boolean);
+
+    if (!list.length) {
+      body.innerHTML = `<tr><td colspan="14" class="py-6 text-center text-slate-400">Tidak ada data toko</td></tr>`;
+      return;
+    }
+
+    const rowsHtml = [];
+    list.slice(0, 120).forEach(st => {
+      const isOpen = expandedStores.has(st.toko) || st.forceOpen;
+      const encoded = encodeURIComponent(st.toko);
+      rowsHtml.push(`
+        <tr onclick="toggleStoreRow('${encoded}')" class="bg-white hover:bg-teal-50/60 cursor-pointer select-none transition">
+          <td class="py-2 px-3 font-extrabold text-slate-900">
+            <span class="inline-block w-4 text-teal-700 font-bold">${isOpen ? '▾' : '▸'}</span>
+            ${escapeHtml(st.toko)}
+            <span class="ml-1.5 text-[10px] font-semibold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-full">${st.salesCount} sales</span>
+          </td>
+          ${renderMetricCells(st, false)}
+        </tr>
+      `);
+
+      if (isOpen) {
+        st.salesList.forEach(sl => {
+          rowsHtml.push(`
+            <tr class="bg-slate-50/90 hover:bg-slate-100/80 text-slate-700">
+              <td class="py-1.5 pl-8 pr-3 font-semibold text-slate-700">
+                <span class="text-slate-400 mr-1">↳</span>${escapeHtml(sl.salesName)}
+              </td>
+              ${renderMetricCells(sl, true)}
+            </tr>
+          `);
+        });
+      }
+    });
+
+    body.innerHTML = rowsHtml.join('');
+  }
+
+  function computeAndRenderBrands(rows) {
+    const vasByPos = {};
+    rows.forEach(r => {
+      if (!r.POS) return;
+      if (['Accessories', 'Repair Contract', 'Operator'].includes(r.Kategori)) {
+        if (!vasByPos[r.POS]) vasByPos[r.POS] = { acc: 0, rep: 0, op: 0, total: 0 };
+        if (r.Kategori === 'Accessories') vasByPos[r.POS].acc += r.Exc_Tax;
+        if (r.Kategori === 'Repair Contract') vasByPos[r.POS].rep += r.Exc_Tax;
+        if (r.Kategori === 'Operator') vasByPos[r.POS].op += r.Exc_Tax;
+        vasByPos[r.POS].total += r.Exc_Tax;
+      }
+    });
+
+    const brandMap = {};
+    rows.filter(r => r.Kategori === 'Handphone').forEach(r => {
+      const b = r.Brand || 'NON-BRAND';
+      if (!brandMap[b]) {
+        brandMap[b] = {
+          brand: b,
+          posSet: new Set(),
+          devQty: 0,
+          devVal: 0,
+          accVas: 0,
+          repVas: 0,
+          opVas: 0,
+          totalVas: 0
+        };
+      }
+      const bm = brandMap[b];
+      if (r.POS) bm.posSet.add(r.POS);
+      bm.devQty += r.Qty;
+      bm.devVal += r.Exc_Tax;
+
+      const v = r.POS ? vasByPos[r.POS] : null;
+      if (v) {
+        bm.accVas += v.acc;
+        bm.repVas += v.rep;
+        bm.opVas += v.op;
+        bm.totalVas += v.total;
+      }
+    });
+
+    latestBrandRows = Object.values(brandMap)
+      .map(b => {
+        const totalBundle = b.devVal + b.totalVas;
+        const contribPct = b.devVal > 0 ? (b.totalVas / b.devVal) * 100 : 0;
+        return {
+          brand: b.brand,
+          posCount: b.posSet.size,
+          devQty: b.devQty,
+          devVal: b.devVal,
+          accVas: b.accVas,
+          repVas: b.repVas,
+          opVas: b.opVas,
+          totalVas: b.totalVas,
+          totalBundle,
+          contribPct
+        };
+      })
+      .sort((a, b) => b.devVal - a.devVal);
+
+    renderBrandTable();
+  }
+
+  function renderBrandTable() {
+    const q = (document.getElementById('search-brand')?.value || '').toLowerCase().trim();
+    const list = q ? latestBrandRows.filter(r => r.brand.toLowerCase().includes(q)) : latestBrandRows;
+    const body = document.getElementById('brand-table-body');
+    if (!list.length) {
+      body.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">Tidak ada data brand device</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = list.map(r => `
+      <tr class="hover:bg-slate-50">
+        <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(r.brand)}</td>
+        <td class="py-2 px-2.5 text-right">${formatNumber(r.posCount)}</td>
+        <td class="py-2 px-2.5 text-right font-semibold">${formatNumber(r.devQty)}</td>
+        <td class="py-2 px-2.5 text-right font-bold text-slate-900">${formatNumber(r.devVal)}</td>
+        <td class="py-2 px-2.5 text-right text-teal-800">${formatNumber(r.accVas)}</td>
+        <td class="py-2 px-2.5 text-right text-teal-800">${formatNumber(r.repVas)}</td>
+        <td class="py-2 px-2.5 text-right text-teal-800">${formatNumber(r.opVas)}</td>
+        <td class="py-2 px-2.5 text-right font-bold text-slate-900">${formatNumber(r.totalVas)}</td>
+        <td class="py-2 px-2.5 text-right font-extrabold text-slate-900">${formatNumber(r.totalBundle)}</td>
+        <td class="py-2 px-3 text-right font-extrabold text-amber-800">${formatPct(r.contribPct)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function formatNumber(num) {
+    return Math.round(num || 0).toLocaleString('id-ID');
+  }
+
+  function formatPct(num) {
+    return (num || 0).toFixed(1).replace('.', ',') + '%';
+  }
+
+  function formatCompact(num) {
+    if (num >= 1e9) return (num / 1e9).toFixed(1).replace('.', ',') + ' M';
+    if (num >= 1e6) return (num / 1e6).toFixed(1).replace('.', ',') + ' jt';
+    if (num >= 1e3) return (num / 1e3).toFixed(0) + ' rb';
+    return formatNumber(num);
+  }
+
+  function formatShortDate(iso) {
+    if (!iso) return '-';
+    const [y, m, d] = iso.split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function formatMonthLabel(ym) {
+    if (!ym || ym === 'ALL') return 'Semua Bulan';
+    const months = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+    const [y, m] = ym.split('-');
+    return `${months[Number(m) - 1] || m} ${y}`;
+  }
+
+  function getISOWeek(dateStr) {
+    const d = new Date(dateStr + 'T00:00:00');
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
+
+  function escapeJs(s) {
+    return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  }
+
+  function captureElement(elementId, filename) {
+    const el = document.getElementById(elementId);
+    html2canvas(el, { scale: 2, backgroundColor: '#eef5f6' }).then(canvas => {
+      const link = document.createElement('a');
+      link.download = `${filename}-${new Date().toISOString().slice(0, 10)}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+  }
+
+  renderDashboard();
+</script>
+</body>
+</html>
